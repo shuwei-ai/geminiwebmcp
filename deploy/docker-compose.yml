@@ -1,0 +1,64 @@
+# GemBridge Docker deployment (single-host).
+# Usage:
+#   cp .env.example .env && cp tunnel.env.example tunnel.env   # edit values
+#   docker compose up -d --build                 # gateway only (127.0.0.1:8787)
+#   docker compose --profile edge up -d --build  # + nginx reverse proxy + cloudflared tunnel
+name: gembridge
+
+services:
+  gembridge:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: gembridge:0.8.0
+    container_name: gembridge
+    restart: unless-stopped
+    environment:
+      TASK_GATEWAY_BIND: "0.0.0.0"
+      TASK_GATEWAY_PUBLIC_URL: "${TASK_GATEWAY_PUBLIC_URL:-http://localhost:8787}"
+      GB_PROFILE: "${GB_PROFILE:-power}"
+      GB_WORKSPACE: "/workspaces"
+    volumes:
+      - "${GB_DATA_DIR:-./data}:/data/home"
+      - "${GB_WORKSPACE_DIR:-./workspaces}:/workspaces"
+    ports:
+      - "127.0.0.1:${GB_PORT:-8787}:8787"
+    networks:
+      - gb-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8787/healthz',timeout=3).status==200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # Optional edge: nginx reverse proxy (SSE-friendly) for a Cloudflare Named Tunnel.
+  edge-nginx:
+    image: nginx:alpine
+    container_name: gb-edge-nginx
+    restart: unless-stopped
+    profiles: ["edge"]
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/conf.d:/etc/nginx/conf.d:ro
+    depends_on:
+      - gembridge
+    networks:
+      - gb-net
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: gb-cloudflared
+    restart: unless-stopped
+    profiles: ["edge"]
+    command: ["tunnel", "--no-autoupdate", "run"]
+    env_file:
+      - ./tunnel.env
+    depends_on:
+      - edge-nginx
+    networks:
+      - gb-net
+
+networks:
+  gb-net:
+    name: gb-net
+    driver: bridge

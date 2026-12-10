@@ -1,18 +1,18 @@
 # GemBridge
 
 [![PyPI](https://img.shields.io/pypi/v/gembridge)](https://pypi.org/project/gembridge/)
-[![CI](https://github.com/mingzi206-gh/GemBridge/actions/workflows/ci.yml/badge.svg)](https://github.com/mingzi206-gh/GemBridge/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/mingzi206-gh/GemBridge)](https://github.com/mingzi206-gh/GemBridge/releases)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/mingzi206-gh/GemBridge/blob/main/LICENSE)
-[![Python 3.11+](https://img.shields.io/badge/python-3.11+-3776ab.svg)](https://github.com/mingzi206-gh/GemBridge/blob/main/pyproject.toml)
+[![CI](https://github.com/shuwei-ai/geminiwebmcp/actions/workflows/ci.yml/badge.svg)](https://github.com/shuwei-ai/geminiwebmcp/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/shuwei-ai/geminiwebmcp)](https://github.com/shuwei-ai/geminiwebmcp/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/shuwei-ai/geminiwebmcp/blob/main/LICENSE)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11+-3776ab.svg)](https://github.com/shuwei-ai/geminiwebmcp/blob/main/pyproject.toml)
 
-**English** | [简体中文](https://github.com/mingzi206-gh/GemBridge/blob/main/README_zh.md) | [Security Policy](https://github.com/mingzi206-gh/GemBridge/blob/main/SECURITY.md) | [Changelog](https://github.com/mingzi206-gh/GemBridge/blob/main/CHANGELOG.md)
+**English** | [简体中文](https://github.com/shuwei-ai/geminiwebmcp/blob/main/README_zh.md) | [Security Policy](https://github.com/shuwei-ai/geminiwebmcp/blob/main/SECURITY.md) | [Changelog](https://github.com/shuwei-ai/geminiwebmcp/blob/main/CHANGELOG.md)
 
 GemBridge is a local MCP server (`/mcp`, OAuth 2.1 + Bearer) and async task gateway (`/v1/*`, `/jobs`) that lets cloud AI clients like Gemini Web and Claude Web work directly on your local repositories over HTTPS.
 
 It requires no custom domain, runs with two Python dependencies (`starlette`, `uvicorn`), and includes a loopback-only desktop console for managing workspaces, permissions, checkpoints, one-time pairing codes, and local `stdio` MCP servers.
 
-![GemBridge 20s Demo: uvx launch, live mode switch, MCP Hub, automatic checkpoint diff and rollback](https://raw.githubusercontent.com/mingzi206-gh/GemBridge/main/assets/demo.gif)
+![GemBridge 20s Demo: uvx launch, live mode switch, MCP Hub, automatic checkpoint diff and rollback](https://raw.githubusercontent.com/shuwei-ai/geminiwebmcp/main/assets/demo.gif)
 
 ## What it does
 
@@ -42,7 +42,7 @@ gembridge up --workspace /path/to/your/code --read-only # Read-only mode (13 rea
 
 `gembridge up` initializes `~/.local-agent-gateway` on first launch, generates a 64-hex `TASK_GATEWAY_TOKEN` with owner-only ACLs, starts the local gateway plus HTTPS tunnel (`--tunnel auto` prefers Tailscale Funnel over `cloudflared`), hot-syncs the live tunnel URL to `/ui` (without polluting `gateway.env` with ephemeral `trycloudflare.com` URLs), and prints both your `/mcp` URL and `http://127.0.0.1:8787/ui`.
 
-To run the latest commit directly from GitHub before a PyPI release, use `uvx --from git+https://github.com/mingzi206-gh/GemBridge.git gembridge up --workspace /path/to/your/code`.
+To run the latest commit directly from GitHub before a PyPI release, use `uvx --from git+https://github.com/shuwei-ai/geminiwebmcp.git gembridge up --workspace /path/to/your/code`.
 
 ### CLI command reference
 
@@ -63,7 +63,25 @@ Run `gembridge --version` (`-V`) to inspect the installed version, or use any of
 
 ### Or ask your coding agent
 
-Paste this repository URL into Antigravity, Claude Code, Codex, or Cursor and ask it to install and verify `GemBridge`. The included [`AGENTS.md`](https://github.com/mingzi206-gh/GemBridge/blob/main/AGENTS.md) contract requires the agent to ask which workspace folder and security profile you want before configuring anything.
+Paste this repository URL into Antigravity, Claude Code, Codex, or Cursor and ask it to install and verify `GemBridge`. The included [`AGENTS.md`](https://github.com/shuwei-ai/geminiwebmcp/blob/main/AGENTS.md) contract requires the agent to ask which workspace folder and security profile you want before configuring anything.
+
+## Deployment (Docker)
+
+A ready-to-run Docker/Compose deployment lives in [`deploy/`](deploy).
+
+```bash
+git clone https://github.com/shuwei-ai/geminiwebmcp.git
+cd geminiwebmcp/deploy
+cp .env.example .env            # ports / public URL / data dirs
+docker compose up -d --build    # gateway on 127.0.0.1:8787
+```
+
+- The container binds `0.0.0.0:8787` internally and is published only on `127.0.0.1:8787`.
+- `GB_PROFILE` selects the permission profile (`power` / `standard` / `readonly`).
+- `/data/home` (runtime config + token) and `/workspaces` are persisted via host bind mounts.
+- For public HTTPS, enable the `edge` profile (`edge-nginx` + `cloudflared`), fill `tunnel.env` from the example, and point a Cloudflare hostname to `http://edge-nginx:80`.
+
+See [`deploy/README.md`](deploy/README.md) for the full topology and troubleshooting.
 
 ## Connecting clients
 
@@ -72,16 +90,16 @@ Paste this repository URL into Antigravity, Claude Code, Codex, or Cursor and as
 3. For **OAuth 2.1 web clients**, generate a **2-minute one-time pairing code** via `gembridge pair` or click **Generate 2m Pairing Code** in `/ui`, then paste that `XXXX-XXXX` code into the local authorization page (so your master `TASK_GATEWAY_TOKEN` never touches a browser form). Pasting the master token directly also remains supported.
 4. For **Bearer clients**, pass `Authorization: Bearer <TASK_GATEWAY_TOKEN>` (use `gembridge token` to copy privately to clipboard).
 
-**Plain-HTTP Gemini Scheduled Tasks (`local-architect` skill)**: Generating `~/.local-agent-gateway/generated/local-architect-skill.md` is a **source-checkout** workflow via `python init.py --workspace /path/to/your/code` (PyPI wheel `gembridge up` does not write `generated/local-architect-skill.md`; you can also copy [`templates/local-architect-skill.tmpl.md`](https://github.com/mingzi206-gh/GemBridge/blob/main/templates/local-architect-skill.tmpl.md) directly). Import it as a skill named `local-architect` and provide your token privately in chat (never inside the skill body).
+**Plain-HTTP Gemini Scheduled Tasks (`local-architect` skill)**: Generating `~/.local-agent-gateway/generated/local-architect-skill.md` is a **source-checkout** workflow via `python init.py --workspace /path/to/your/code` (PyPI wheel `gembridge up` does not write `generated/local-architect-skill.md`; you can also copy [`templates/local-architect-skill.tmpl.md`](https://github.com/shuwei-ai/geminiwebmcp/blob/main/templates/local-architect-skill.tmpl.md) directly). Import it as a skill named `local-architect` and provide your token privately in chat (never inside the skill body).
 
 ## Permission profiles & scope
 
 Switch profiles live in `/ui` or via `TASK_GATEWAY_SECURITY_PROFILE` in `gateway.env` without restarting:
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/mingzi206-gh/GemBridge/main/assets/console-overview-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/mingzi206-gh/GemBridge/main/assets/console-overview-light.png">
-  <img alt="GemBridge Local Control Center" src="https://raw.githubusercontent.com/mingzi206-gh/GemBridge/main/assets/console-overview-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/shuwei-ai/geminiwebmcp/main/assets/console-overview-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/shuwei-ai/geminiwebmcp/main/assets/console-overview-light.png">
+  <img alt="GemBridge Local Control Center" src="https://raw.githubusercontent.com/shuwei-ai/geminiwebmcp/main/assets/console-overview-light.png">
 </picture>
 
 | Profile | Native MCP tools | Capabilities |
@@ -100,17 +118,17 @@ Switch profiles live in `/ui` or via `TASK_GATEWAY_SECURITY_PROFILE` in `gateway
 GemBridge can aggregate your existing local `stdio` MCP servers behind the same `/mcp` endpoint. Click **Scan local MCPs** in `/ui` to discover servers from installed editors (including Windsurf and Codex CLI), or add curated **1-click presets** (`chrome-devtools` with automatic `127.0.0.1:9222` CDP detection, `playwright`, `context7`, `memory`, `sequential-thinking`). Keep small frequent servers in `Direct` mode and route large toolkits into `Catalog` mode (`mcp_hub_search` + `mcp_hub_call`) with 48 KB output caps.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/mingzi206-gh/GemBridge/main/assets/console-hub-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/mingzi206-gh/GemBridge/main/assets/console-hub-light.png">
-  <img alt="GemBridge Local MCP Hub" src="https://raw.githubusercontent.com/mingzi206-gh/GemBridge/main/assets/console-hub-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/shuwei-ai/geminiwebmcp/main/assets/console-hub-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/shuwei-ai/geminiwebmcp/main/assets/console-hub-light.png">
+  <img alt="GemBridge Local MCP Hub" src="https://raw.githubusercontent.com/shuwei-ai/geminiwebmcp/main/assets/console-hub-light.png">
 </picture>
 
 ## Architecture
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/mingzi206-gh/GemBridge/main/assets/architecture-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/mingzi206-gh/GemBridge/main/assets/architecture.svg">
-  <img alt="GemBridge Architecture" src="https://raw.githubusercontent.com/mingzi206-gh/GemBridge/main/assets/architecture.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/shuwei-ai/geminiwebmcp/main/assets/architecture-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/shuwei-ai/geminiwebmcp/main/assets/architecture.svg">
+  <img alt="GemBridge Architecture" src="https://raw.githubusercontent.com/shuwei-ai/geminiwebmcp/main/assets/architecture.svg">
 </picture>
 
 | Path | Role |
@@ -127,7 +145,7 @@ GemBridge can aggregate your existing local `stdio` MCP servers behind the same 
 
 ## Security model
 
-See [`SECURITY.md`](https://github.com/mingzi206-gh/GemBridge/blob/main/SECURITY.md) for the full threat model, supported versions, and private vulnerability disclosure policy.
+See [`SECURITY.md`](https://github.com/shuwei-ai/geminiwebmcp/blob/main/SECURITY.md) for the full threat model, supported versions, and private vulnerability disclosure policy.
 
 - **Trust boundary**: Treat `TASK_GATEWAY_TOKEN` as local developer shell access within your selected profile. Never commit `gateway.env` or paste the token into reusable prompt/skill files. Rotate immediately with `gembridge rotate-token` and click **Revoke Sessions** in `/ui` if exposed.
 - **Guardrails, not a multi-tenant VM**: Path boundaries, sensitive-file exclusions, output redaction, and automatic checkpoints protect against accidental agent drift for your own trusted sessions. For untrusted repositories or untrusted token holders, run inside a container, VM, or dedicated low-privilege OS user.
@@ -157,4 +175,4 @@ python verify.py --public-url https://YOUR-PUBLIC-URL
 
 ## License
 
-[MIT](https://github.com/mingzi206-gh/GemBridge/blob/main/LICENSE)
+[MIT](https://github.com/shuwei-ai/geminiwebmcp/blob/main/LICENSE)

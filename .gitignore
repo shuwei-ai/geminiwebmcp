@@ -30,3 +30,8 @@ build/
 *.egg-info/
 .DS_Store
 Thumbs.db
+
+# Docker deploy local runtime (never commit)
+deploy/data/
+deploy/workspaces/
+deploy/tunnel.env

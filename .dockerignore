@@ -1,0 +1,6 @@
+.git
+assets
+tests
+native
+__pycache__
+*.pyc

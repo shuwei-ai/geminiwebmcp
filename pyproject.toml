@@ -47,10 +47,10 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/mingzi206-gh/GemBridge"
-Repository = "https://github.com/mingzi206-gh/GemBridge"
-Issues = "https://github.com/mingzi206-gh/GemBridge/issues"
-Changelog = "https://github.com/mingzi206-gh/GemBridge/releases"
+Homepage = "https://github.com/shuwei-ai/geminiwebmcp"
+Repository = "https://github.com/shuwei-ai/geminiwebmcp"
+Issues = "https://github.com/shuwei-ai/geminiwebmcp/issues"
+Changelog = "https://github.com/shuwei-ai/geminiwebmcp/releases"
 
 [project.scripts]
 gembridge = "gateway.cli:main"

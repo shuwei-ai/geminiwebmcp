@@ -14,7 +14,7 @@ Security fixes are backported to the current minor release line only:
 
 Please **do not** open a public GitHub issue for an unpatched security vulnerability, and never paste live `TASK_GATEWAY_TOKEN` values, OAuth tokens, or private tunnel URLs into public threads.
 
-1. Use GitHub Private Vulnerability Reporting: [Report a vulnerability](https://github.com/mingzi206-gh/GemBridge/security/advisories/new).
+1. Use GitHub Private Vulnerability Reporting: [Report a vulnerability](https://github.com/shuwei-ai/geminiwebmcp/security/advisories/new).
 2. Include the affected GemBridge version (`gembridge --version`), operating system, active security profile (`power`, `standard`, or `readonly`), minimal reproduction steps, and security impact.
 3. Maintainers aim to acknowledge private reports within **72 hours** and coordinate a fix and release advisory before public disclosure.
 

@@ -1,18 +1,18 @@
 # GemBridge
 
 [![PyPI](https://img.shields.io/pypi/v/gembridge)](https://pypi.org/project/gembridge/)
-[![CI](https://github.com/mingzi206-gh/GemBridge/actions/workflows/ci.yml/badge.svg)](https://github.com/mingzi206-gh/GemBridge/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/mingzi206-gh/GemBridge)](https://github.com/mingzi206-gh/GemBridge/releases)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/mingzi206-gh/GemBridge/blob/main/LICENSE)
-[![Python 3.11+](https://img.shields.io/badge/python-3.11+-3776ab.svg)](https://github.com/mingzi206-gh/GemBridge/blob/main/pyproject.toml)
+[![CI](https://github.com/shuwei-ai/geminiwebmcp/actions/workflows/ci.yml/badge.svg)](https://github.com/shuwei-ai/geminiwebmcp/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/shuwei-ai/geminiwebmcp)](https://github.com/shuwei-ai/geminiwebmcp/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/shuwei-ai/geminiwebmcp/blob/main/LICENSE)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11+-3776ab.svg)](https://github.com/shuwei-ai/geminiwebmcp/blob/main/pyproject.toml)
 
-[English](https://github.com/mingzi206-gh/GemBridge/blob/main/README.md) | **简体中文** | [安全策略](https://github.com/mingzi206-gh/GemBridge/blob/main/SECURITY.md) | [更新日志](https://github.com/mingzi206-gh/GemBridge/blob/main/CHANGELOG.md)
+[English](https://github.com/shuwei-ai/geminiwebmcp/blob/main/README.md) | **简体中文** | [安全策略](https://github.com/shuwei-ai/geminiwebmcp/blob/main/SECURITY.md) | [更新日志](https://github.com/shuwei-ai/geminiwebmcp/blob/main/CHANGELOG.md)
 
 GemBridge 是一个本地远程 MCP 服务器（`/mcp`，支持 OAuth 2.1 与 Bearer）和异步任务网关（`/v1/*`、`/jobs`），让 Gemini 网页端、Claude 网页端等云端 AI 通过 HTTPS 直接读写和运行你本机的代码仓库。
 
 无需购买域名，运行时只依赖 2 个 Python 包（`starlette`、`uvicorn`），自带纯本机回环控制面板，用于管理工作区范围、权限档位、2 分钟一次性配对码、文件快照和本机 `stdio` MCP 聚合。
 
-![GemBridge 20 秒实机演示：uvx 启动、热切权限、本地 MCP 聚合、自动快照 Diff 与一键回滚](https://raw.githubusercontent.com/mingzi206-gh/GemBridge/main/assets/demo.gif)
+![GemBridge 20 秒实机演示：uvx 启动、热切权限、本地 MCP 聚合、自动快照 Diff 与一键回滚](https://raw.githubusercontent.com/shuwei-ai/geminiwebmcp/main/assets/demo.gif)
 
 ## 主要能力
 
@@ -42,7 +42,7 @@ gembridge up --workspace /path/to/your/code --read-only # 只读审计模式（1
 
 首次运行 `gembridge up` 会自动初始化 `~/.local-agent-gateway`、生成权限收紧的 64-hex `TASK_GATEWAY_TOKEN`，在同一终端拉起网关和 HTTPS 隧道（`--tunnel auto` 优先 Tailscale Funnel，其次 `cloudflared`），将实时隧道地址热同步到 `/ui`（不会把临时 `trycloudflare.com` 地址污染写回 `gateway.env`），并输出 `/mcp` 地址与 `http://127.0.0.1:8787/ui`。
 
-如需直接体验尚未发布到 PyPI 的最新主分支提交，可执行 `uvx --from git+https://github.com/mingzi206-gh/GemBridge.git gembridge up --workspace /path/to/your/code`。
+如需直接体验尚未发布到 PyPI 的最新主分支提交，可执行 `uvx --from git+https://github.com/shuwei-ai/geminiwebmcp.git gembridge up --workspace /path/to/your/code`。
 
 ### CLI 常用命令速查
 
@@ -63,7 +63,25 @@ gembridge up --workspace /path/to/your/code --read-only # 只读审计模式（1
 
 ### 或交给 AI 编程助手安装
 
-把本仓库地址发给 Antigravity、Claude Code、Codex 或 Cursor，让它安装并验证 `GemBridge`。仓库自带的 [`AGENTS.md`](https://github.com/mingzi206-gh/GemBridge/blob/main/AGENTS.md) 约定会要求 Agent 先询问你要开放哪个代码目录以及采用哪一档安全模式，再执行配置。
+把本仓库地址发给 Antigravity、Claude Code、Codex 或 Cursor，让它安装并验证 `GemBridge`。仓库自带的 [`AGENTS.md`](https://github.com/shuwei-ai/geminiwebmcp/blob/main/AGENTS.md) 约定会要求 Agent 先询问你要开放哪个代码目录以及采用哪一档安全模式，再执行配置。
+
+## 部署（Docker）
+
+开箱即用的 Docker/Compose 部署位于 [`deploy/`](deploy)。
+
+```bash
+git clone https://github.com/shuwei-ai/geminiwebmcp.git
+cd geminiwebmcp/deploy
+cp .env.example .env            # 端口 / 公网地址 / 数据目录
+docker compose up -d --build    # 网关发布到 127.0.0.1:8787
+```
+
+- 容器内监听 `0.0.0.0:8787`，默认只发布到宿主机 `127.0.0.1:8787`。
+- `GB_PROFILE` 选择权限档位（`power` / `standard` / `readonly`）。
+- `/data/home`（运行配置与 Token）与 `/workspaces` 通过宿主机目录持久化。
+- 需要公网 HTTPS 时启用 `edge` profile（`edge-nginx` + `cloudflared`），按示例填好 `tunnel.env`，并把 Cloudflare 主机名指向 `http://edge-nginx:80`。
+
+完整拓扑与排障见 [`deploy/README.md`](deploy/README.md)。
 
 ## 连接客户端
 
@@ -72,16 +90,16 @@ gembridge up --workspace /path/to/your/code --read-only # 只读审计模式（1
 3. **OAuth 2.1 网页端客户端（推荐配对码）**：执行 `gembridge pair` 或在 `/ui` 点击「生成 2 分钟配对码」，在本地授权页填入 8 位一次性 `XXXX-XXXX` 配对码即可完成授权，无需把主 Token 粘贴进浏览器表单（同时也兼容直接粘贴主 `TASK_GATEWAY_TOKEN`）。
 4. **Bearer 客户端**：配置请求头 `Authorization: Bearer <TASK_GATEWAY_TOKEN>`（可通过 `gembridge token` 静默复制到剪贴板）。
 
-**纯 HTTP Gemini 定时任务（`local-architect` Skill）**：`~/.local-agent-gateway/generated/local-architect-skill.md` 文件仅在**源码克隆目录**执行 `python init.py --workspace /path/to/your/code` 时生成（PyPI 安装包直接运行 `gembridge up` 不会生成该文件，也可直接从仓库复制 [`templates/local-architect-skill.tmpl.md`](https://github.com/mingzi206-gh/GemBridge/blob/main/templates/local-architect-skill.tmpl.md)）。将其创建为名为 `local-architect` 的 Skill，并在对话中私下提供 Token（不要写进 Skill 正文）。
+**纯 HTTP Gemini 定时任务（`local-architect` Skill）**：`~/.local-agent-gateway/generated/local-architect-skill.md` 文件仅在**源码克隆目录**执行 `python init.py --workspace /path/to/your/code` 时生成（PyPI 安装包直接运行 `gembridge up` 不会生成该文件，也可直接从仓库复制 [`templates/local-architect-skill.tmpl.md`](https://github.com/shuwei-ai/geminiwebmcp/blob/main/templates/local-architect-skill.tmpl.md)）。将其创建为名为 `local-architect` 的 Skill，并在对话中私下提供 Token（不要写进 Skill 正文）。
 
 ## 权限模式与目录范围
 
 在 `/ui` 中点击即可热切换，也可修改 `gateway.env` 里的 `TASK_GATEWAY_SECURITY_PROFILE`，无需重启网关：
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/mingzi206-gh/GemBridge/main/assets/console-overview-dark-zh.png">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/mingzi206-gh/GemBridge/main/assets/console-overview-light-zh.png">
-  <img alt="GemBridge 本地控制面板" src="https://raw.githubusercontent.com/mingzi206-gh/GemBridge/main/assets/console-overview-light-zh.png">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/shuwei-ai/geminiwebmcp/main/assets/console-overview-dark-zh.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/shuwei-ai/geminiwebmcp/main/assets/console-overview-light-zh.png">
+  <img alt="GemBridge 本地控制面板" src="https://raw.githubusercontent.com/shuwei-ai/geminiwebmcp/main/assets/console-overview-light-zh.png">
 </picture>
 
 | 模式 | 原生 MCP 工具数 | 开放能力 |
@@ -100,17 +118,17 @@ gembridge up --workspace /path/to/your/code --read-only # 只读审计模式（1
 GemBridge 可以把你本机已装的 `stdio` MCP 服务统一聚合并通过同一个 `/mcp` 入口提供给云端 AI。在 `/ui` 点击「扫描本机 MCP」即可发现主流编辑器（含 Windsurf 与 Codex CLI）中的本地配置，也可一键添加常用预设（`chrome-devtools` 支持自动检测 `127.0.0.1:9222` 调试端口、`playwright`、`context7`、`memory`、`sequential-thinking`）。高频小工具可设为 `直出`，大型工具集切为 `目录` 模式（仅暴露 `mcp_hub_search` 和 `mcp_hub_call`）并自动施加 48 KB 输出上限。
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/mingzi206-gh/GemBridge/main/assets/console-hub-dark-zh.png">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/mingzi206-gh/GemBridge/main/assets/console-hub-light-zh.png">
-  <img alt="GemBridge 本地 MCP 聚合" src="https://raw.githubusercontent.com/mingzi206-gh/GemBridge/main/assets/console-hub-light-zh.png">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/shuwei-ai/geminiwebmcp/main/assets/console-hub-dark-zh.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/shuwei-ai/geminiwebmcp/main/assets/console-hub-light-zh.png">
+  <img alt="GemBridge 本地 MCP 聚合" src="https://raw.githubusercontent.com/shuwei-ai/geminiwebmcp/main/assets/console-hub-light-zh.png">
 </picture>
 
 ## 系统架构
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/mingzi206-gh/GemBridge/main/assets/architecture-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/mingzi206-gh/GemBridge/main/assets/architecture.svg">
-  <img alt="GemBridge 系统架构" src="https://raw.githubusercontent.com/mingzi206-gh/GemBridge/main/assets/architecture.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/shuwei-ai/geminiwebmcp/main/assets/architecture-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/shuwei-ai/geminiwebmcp/main/assets/architecture.svg">
+  <img alt="GemBridge 系统架构" src="https://raw.githubusercontent.com/shuwei-ai/geminiwebmcp/main/assets/architecture.svg">
 </picture>
 
 | 路径 | 职责 |
@@ -127,7 +145,7 @@ GemBridge 可以把你本机已装的 `stdio` MCP 服务统一聚合并通过同
 
 ## 安全说明
 
-完整的威胁模型、支持版本与漏洞私密披露流程见 [`SECURITY.md`](https://github.com/mingzi206-gh/GemBridge/blob/main/SECURITY.md)。
+完整的威胁模型、支持版本与漏洞私密披露流程见 [`SECURITY.md`](https://github.com/shuwei-ai/geminiwebmcp/blob/main/SECURITY.md)。
 
 - **信任边界**：请将 `TASK_GATEWAY_TOKEN` 视为对应权限档位下的本机开发访问凭据。不要提交 `gateway.env`，也不要把 Token 写进可复用的提示词或 Skill 文件；一旦疑似泄露，立即执行 `gembridge rotate-token` 并在 `/ui` 点击「吊销会话」。
 - **护栏而非多租户沙箱**：路径边界、敏感文件屏蔽、输出脱敏与变更快照用于防止本人可信会话中的误操作。若面对不可信仓库或不可信调用方，请部署在容器、虚拟机或低权限专用系统账户中。
@@ -157,4 +175,4 @@ python verify.py --public-url https://YOUR-PUBLIC-URL
 
 ## 开源协议
 
-[MIT](https://github.com/mingzi206-gh/GemBridge/blob/main/LICENSE)
+[MIT](https://github.com/shuwei-ai/geminiwebmcp/blob/main/LICENSE)

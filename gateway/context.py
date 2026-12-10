@@ -30,7 +30,7 @@ from . import mcp_server
 from . import runtime_extras
 
 SCRIPT_DIR = Path(__file__).resolve().parent
-BIND_HOST = "127.0.0.1"
+BIND_HOST = os.environ.get("TASK_GATEWAY_BIND", "127.0.0.1").strip() or "127.0.0.1"
 
 MAX_REQUEST_BODY_BYTES = 4 * 1024 * 1024  # 4 MiB streaming cap
 MAX_READ_LINES = 800
